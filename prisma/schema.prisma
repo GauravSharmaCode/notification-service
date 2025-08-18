@@ -1,0 +1,98 @@
+// This is your main Prisma schema for PostgreSQL only
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+// PostgreSQL datasource for structured data
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRESQL_URL")
+  schemas  = ["notification"]
+}
+
+// Enums
+enum Channel {
+  EMAIL
+  SMS
+  PUSH
+  IN_APP
+
+  @@map("channel")
+  @@schema("notification")
+}
+
+enum DeliveryStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  DELIVERED
+
+  @@map("delivery_status")
+  @@schema("notification")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+
+  @@map("priority")
+  @@schema("notification")
+}
+
+// Templates model (PostgreSQL)
+model Template {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  subject     String?
+  body        String
+  channel     Channel
+  variables   Json?     // Store template variables as JSON
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  createdBy   String?
+  updatedBy   String?
+
+  @@map("templates")
+  @@schema("notification")
+}
+
+// Audit logs model (PostgreSQL)
+model AuditLog {
+  id              String        @id @default(cuid())
+  notificationId  String
+  channel         Channel
+  status          DeliveryStatus
+  recipientEmail  String?
+  recipientPhone  String?
+  recipientUserId String?
+  templateId      String?
+  errorMessage    String?
+  metadata        Json?
+  timestamp       DateTime      @default(now())
+  processingTime  Int?          // in milliseconds
+
+  @@map("audit_logs")
+  @@schema("notification")
+}
+
+// Report summary model (PostgreSQL)
+model ReportSummary {
+  id             String   @id @default(cuid())
+  date           DateTime @default(now())
+  channel        Channel
+  totalSent      Int      @default(0)
+  totalFailed    Int      @default(0)
+  totalDelivered Int      @default(0)
+  totalPending   Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([date, channel])
+  @@map("report_summaries")
+  @@schema("notification")
+}
